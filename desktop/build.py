@@ -13,6 +13,12 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist"
 VENDOR = ROOT / "vendor" / "bin"
 extra = []
+icons = ROOT / "desktop" / "assets"
+if not (icons / "music-manager.png").is_file():
+    raise SystemExit("ERROR: icons missing; run python desktop/generate_icons.py before building.")
+icon = icons / ("music-manager.ico" if os.name == "nt" else "music-manager.icns" if sys.platform == "darwin" else "music-manager.png")
+if not icon.is_file():
+    raise SystemExit(f"ERROR: application icon missing: {icon}")
 
 for binary in ("ffmpeg", "ffprobe", "deno"):
     suffix = ".exe" if os.name == "nt" else ""
@@ -35,6 +41,8 @@ command = [
     "--workpath", str(ROOT / "build"),
     "--specpath", str(ROOT / "build"),
     "--collect-submodules", "yt_dlp",
+    "--icon", str(icon),
+    "--add-data", f"{icons / 'music-manager.png'}{os.pathsep}assets",
     *extra,
     str(ROOT / "desktop" / "main.py"),
 ]
