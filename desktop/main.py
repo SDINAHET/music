@@ -1,6 +1,7 @@
 """Music Manager: standalone PySide6 desktop app for Windows, Linux and macOS."""
 import os
 import sys
+import subprocess
 from pathlib import Path
 from urllib.parse import urlparse
 from PySide6.QtCore import Qt, QSettings, QStandardPaths, QUrl
@@ -267,6 +268,20 @@ class MusicManager(QMainWindow):
 
 
 if __name__ == "__main__":
+    if "--check-tools" in sys.argv:
+        from engine import bundled_binary
+        for tool in ("ffmpeg", "ffprobe", "deno"):
+            binary = bundled_binary(tool)
+            if not binary:
+                print(f"ERROR: {tool} missing", flush=True)
+                sys.exit(1)
+            result = subprocess.run([binary, "-version" if tool != "deno" else "--version"],
+                                    capture_output=True, text=True, timeout=20)
+            if result.returncode:
+                print(f"ERROR: {tool}: {result.stderr}", flush=True)
+                sys.exit(result.returncode)
+            print(f"OK: {tool} at {binary}", flush=True)
+        sys.exit(0)
     app = QApplication(sys.argv)
     app.setApplicationName("Music Manager")
     win = MusicManager()
