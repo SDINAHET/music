@@ -26,12 +26,35 @@ jobs:
           $env:PATH = "C:\ProgramData\chocolatey\bin;$env:PATH"
           where.exe ffmpeg
           where.exe deno
+      - name: Copy real media executables (not Chocolatey shims)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path vendor/bin | Out-Null
+          foreach ($name in @('ffmpeg', 'ffprobe', 'deno')) {
+            $packages = if ($name -eq 'deno') { @('deno') } else { @('ffmpeg', 'ffmpeg-full') }
+            $candidates = foreach ($package in $packages) {
+              $dir = "C:\ProgramData\chocolatey\lib\$package"
+              if (Test-Path $dir) {
+                Get-ChildItem -Path $dir -Filter "$name.exe" -File -Recurse -ErrorAction SilentlyContinue
+              }
+            }
+            $binary = $candidates | Where-Object { $_.Length -gt 1MB } | Sort-Object Length -Descending | Select-Object -First 1
+            if (-not $binary) { throw "Real $name.exe not found in Chocolatey packages" }
+            Copy-Item $binary.FullName "vendor/bin/$name.exe"
+            Write-Host "Bundled: $name.exe, $($binary.Length) bytes"
+          }
+          & "./vendor/bin/ffmpeg.exe" -version | Select-Object -First 1
+          & "./vendor/bin/ffprobe.exe" -version | Select-Object -First 1
+          & "./vendor/bin/deno.exe" --version | Select-Object -First 1
       - name: Build Windows app
         shell: pwsh
         run: |
-          $env:PATH = "C:\ProgramData\chocolatey\bin;$env:PATH"
           python -m pip install -r desktop/requirements.txt pyinstaller
           python desktop/build.py
+          if (-not (Test-Path 'dist/MusicManager/_internal/bin/ffmpeg.exe')) { throw 'Packaged ffmpeg.exe is missing' }
+          if (-not (Test-Path 'dist/MusicManager/_internal/bin/ffprobe.exe')) { throw 'Packaged ffprobe.exe is missing' }
+          if (-not (Test-Path 'dist/MusicManager/_internal/bin/deno.exe')) { throw 'Packaged deno.exe is missing' }
       - name: Create installer
         shell: pwsh
         run: |
