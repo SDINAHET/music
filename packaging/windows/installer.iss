@@ -8,6 +8,7 @@ DefaultDirName={autopf}\Music Manager
 DefaultGroupName=Music Manager
 OutputDir=..\..\dist
 OutputBaseFilename=MusicManager-Setup-windows-x64
+SetupIconFile=..\..\desktop\assets\music-manager.ico
 Compression=lzma
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible
