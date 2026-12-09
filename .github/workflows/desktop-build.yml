@@ -50,7 +50,8 @@ jobs:
       - name: Build Windows app
         shell: pwsh
         run: |
-          python -m pip install -r desktop/requirements.txt pyinstaller
+          python -m pip install -r desktop/requirements.txt pyinstaller pillow
+          python desktop/generate_icons.py
           python desktop/build.py
           if (-not (Test-Path 'dist/MusicManager/_internal/bin/ffmpeg.exe')) { throw 'Packaged ffmpeg.exe is missing' }
           if (-not (Test-Path 'dist/MusicManager/_internal/bin/ffprobe.exe')) { throw 'Packaged ffprobe.exe is missing' }
