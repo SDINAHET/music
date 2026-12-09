@@ -4,8 +4,9 @@ cd "$(dirname "$0")/../.."
 VERSION=2.0.0
 STAGING="$(mktemp -d)"
 trap 'rm -rf "$STAGING"' EXIT
-mkdir -p "$STAGING/DEBIAN" "$STAGING/opt/music-manager" "$STAGING/usr/share/applications" "$STAGING/usr/bin"
+mkdir -p "$STAGING/DEBIAN" "$STAGING/opt/music-manager" "$STAGING/usr/share/applications" "$STAGING/usr/share/icons/hicolor/256x256/apps" "$STAGING/usr/bin"
 cp -a dist/MusicManager/. "$STAGING/opt/music-manager/"
+cp desktop/assets/music-manager.png "$STAGING/usr/share/icons/hicolor/256x256/apps/music-manager.png"
 cat > "$STAGING/DEBIAN/control" <<EOF
 Package: music-manager
 Version: $VERSION
@@ -21,6 +22,7 @@ cat > "$STAGING/usr/share/applications/music-manager.desktop" <<EOF
 Name=Music Manager
 Exec=/opt/music-manager/MusicManager
 Terminal=false
+Icon=music-manager
 Type=Application
 Categories=AudioVideo;Audio;
 EOF
