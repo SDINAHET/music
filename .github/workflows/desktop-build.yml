@@ -1,4 +1,7 @@
 name: Build desktop installers
+
+permissions:
+  contents: write
 on:
   workflow_dispatch:
   push:
@@ -77,3 +80,60 @@ jobs:
         with:
           name: music-manager-macos
           path: dist/*.dmg
+
+  release:
+    name: Publish Windows / Ubuntu / macOS prerelease
+    runs-on: ubuntu-latest
+    needs: [windows, ubuntu, macos]
+    # Publier les builds de cette branche en préversion; ne pas écraser la branche main.
+    if: github.ref == 'refs/heads/feat/music-manager-desktop-v2'
+    steps:
+      - name: Download Windows installer
+        uses: actions/download-artifact@v4
+        with:
+          name: music-manager-windows
+          path: release
+      - name: Download Ubuntu installer
+        uses: actions/download-artifact@v4
+        with:
+          name: music-manager-ubuntu
+          path: release
+      - name: Download macOS installer
+        uses: actions/download-artifact@v4
+        with:
+          name: music-manager-macos
+          path: release
+      - name: Verify the three installers and create checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release
+          test -s MusicManager-Setup-windows-x64.exe
+          test -s music-manager_2.0.0_amd64.deb
+          test -s MusicManager-macOS.dmg
+          sha256sum MusicManager-Setup-windows-x64.exe music-manager_2.0.0_amd64.deb MusicManager-macOS.dmg > SHA256SUMS.txt
+          ls -lh
+      - name: Publish GitHub prerelease with downloadable files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="v2.0.0-beta.${{ github.run_number }}"
+          cat > RELEASE_NOTES.md <<'EOF'
+          ## Music Manager V2.0 — Préversion
+
+          Logiciel de bureau pour Windows, Ubuntu et macOS, construit depuis la branche de développement.
+
+          | Système | Fichier à télécharger |
+          |---|---|
+          | Windows 64 bits | `MusicManager-Setup-windows-x64.exe` |
+          | Ubuntu x86_64 | `music-manager_2.0.0_amd64.deb` |
+          | macOS (architecture du runner) | `MusicManager-macOS.dmg` |
+
+          Le fichier `SHA256SUMS.txt` permet de vérifier les téléchargements.
+
+          **Préversion non signée / non notarisée, non validée manuellement sur tous les systèmes.** Windows SmartScreen et Apple Gatekeeper peuvent afficher un avertissement. La publication sur GitHub Releases ne supprime pas ces contrôles.
+          EOF
+          gh release create "$TAG" release/MusicManager-Setup-windows-x64.exe release/music-manager_2.0.0_amd64.deb release/MusicManager-macOS.dmg release/SHA256SUMS.txt --title "Music Manager V2.0 (beta ${{ github.run_number }})" --notes-file RELEASE_NOTES.md --target "$GITHUB_SHA" --prerelease
