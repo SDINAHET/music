@@ -1,0 +1,11 @@
+services:
+  audio:
+    build: .
+    ports:
+      - '127.0.0.1:8086:8080'
+    volumes:
+      - downloads:/downloads
+    restart: unless-stopped
+    init: true
+volumes:
+  downloads:
