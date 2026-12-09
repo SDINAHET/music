@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 from urllib.parse import urlparse
 from PySide6.QtCore import Qt, QSettings, QStandardPaths, QUrl
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QFileDialog, QFormLayout, QFrame,
     QHBoxLayout, QLabel, QLineEdit, QListWidget, QMainWindow, QMessageBox,
@@ -13,6 +13,18 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
 from engine import DownloadWorker
+
+
+def app_icon():
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    candidates = [
+        base / "assets" / "music-manager.png",
+        Path(__file__).resolve().parent / "assets" / "music-manager.png",
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            return QIcon(str(candidate))
+    return QIcon()
 
 
 def default_library():
@@ -54,6 +66,7 @@ class MusicManager(QMainWindow):
         self.target = self.settings.value("target", default_library())
         self.worker = None
         self.setWindowTitle("Music Manager")
+        self.setWindowIcon(app_icon())
         self.resize(1000, 670)
         self.player = QMediaPlayer(self)
         self.audio = QAudioOutput(self)
@@ -284,6 +297,7 @@ if __name__ == "__main__":
         sys.exit(0)
     app = QApplication(sys.argv)
     app.setApplicationName("Music Manager")
+    app.setWindowIcon(app_icon())
     win = MusicManager()
     win.show()
     sys.exit(app.exec())
